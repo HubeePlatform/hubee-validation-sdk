@@ -8,13 +8,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 
 namespace Hubee.Validation.Sdk.Core.Factories
 {
     internal static class ValidationFactory
     {
-        public static List<Task> CreateByPropertyName(IValidatableSchema entity,
+        public static List<Action> CreateByPropertyName(IValidatableSchema entity,
                                                        PropertyInfo[] properties,
                                                        string propertyName,
                                                        string[] rules,
@@ -23,7 +22,7 @@ namespace Hubee.Validation.Sdk.Core.Factories
             ValidateRulesAndResultObject(rules, result);
 
             var property = properties.FirstOrDefault(p => p.Name.Equals(propertyName));
-            var tasks = new List<Task>();
+            var validations = new List<Action>();
 
             ValidateProperty(propertyName, property);
             var propertyValue = property.GetValue(entity);
@@ -34,25 +33,25 @@ namespace Hubee.Validation.Sdk.Core.Factories
                 switch (rule)
                 {
                     case RuleName.REQUIRED:
-                        tasks.Add(new Task(() => result.Add(CommonValidations.IsRequired(property, propertyValue))));
+                        validations.Add(() => result.Add(CommonValidations.IsRequired(property, propertyValue)));
                         break;
                     case string r when r.Contains(RuleName.MIN):
-                        tasks.Add(new Task(() => result.Add(CreateValidationForMin(property, propertyValue, rule))));
+                        validations.Add(() => result.Add(CreateValidationForMin(property, propertyValue, rule)));
                         break;
                     case string r when r.Contains(RuleName.MAX):
-                        tasks.Add(new Task(() => result.Add(CreateValidationForMax(property, propertyValue, rule))));
+                        validations.Add(() => result.Add(CreateValidationForMax(property, propertyValue, rule)));
                         break;
                     case string r when r.Contains(RuleName.GUID):
-                        tasks.Add(new Task(() => result.Add(CreateValidationForGuid(property, propertyValue, rule))));
+                        validations.Add(() => result.Add(CreateValidationForGuid(property, propertyValue, rule)));
                         break;
                     case RuleName.EMAIL:
-                        tasks.Add(new Task(() => result.Add(EmailValidations.IsEmail(property, propertyValue))));
+                        validations.Add(() => result.Add(EmailValidations.IsEmail(property, propertyValue)));
                         break;
                     case RuleName.CNPJ:
-                        tasks.Add(new Task(() => result.Add(CnpjValidations.IsCnpj(property, propertyValue))));
+                        validations.Add(() => result.Add(CnpjValidations.IsCnpj(property, propertyValue)));
                         break;
                     case RuleName.CPF:
-                        tasks.Add(new Task(() => result.Add(CpfValidations.IsCpf(property, propertyValue))));
+                        validations.Add(() => result.Add(CpfValidations.IsCpf(property, propertyValue)));
                         break;
                     default:
                         throw new RuleNotSupportedException(rule);
@@ -60,7 +59,7 @@ namespace Hubee.Validation.Sdk.Core.Factories
                 }
             }
 
-            return tasks;
+            return validations;
         }
 
         private static Error CreateValidationForMax(PropertyInfo property, object propertyValue, string rule)
