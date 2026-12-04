@@ -1,23 +1,17 @@
 ﻿using Hubee.Validation.Sdk.Core.Factories;
 using Hubee.Validation.Sdk.Core.Interfaces;
 using Hubee.Validation.Sdk.Core.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 
 namespace Hubee.Validation.Sdk.Core.Extensions
 {
     public static class Extensions
     {
-        private const int TASK_EXECUTION_TIMEOUT = 20000;
-        private readonly static object _lock = new object();
-
         public static IValidatableSchema ValidateSchema(this IValidatableSchema validatable)
         {
-            lock (_lock)
-            {
-                return Validate(validatable);
-            }
+            return Validate(validatable);
         }
 
         private static IValidatableSchema Validate(IValidatableSchema validatable)
@@ -33,20 +27,18 @@ namespace Hubee.Validation.Sdk.Core.Extensions
             var validationResult = new ValidationResult();
 
 
-            var tasks = new List<Task>();
+            var validations = new List<Action>();
 
             foreach (var validation in describedValidations)
             {
-                tasks.AddRange(ValidationFactory.CreateByPropertyName(validatable,
+                validations.AddRange(ValidationFactory.CreateByPropertyName(validatable,
                                                                   properties,
                                                                   validation.Name,
                                                                   validation.GetValue(rules)?.ToString().Split('|'),
                                                                   validationResult));
             }
 
-            tasks.ForEach(t => t.Start());
-
-            Task.WaitAll(tasks.ToArray(), TASK_EXECUTION_TIMEOUT);
+            validations.ForEach(validate => validate());
 
             validatable.ValidationResult = validationResult;
             validatable.SetHashCode();
